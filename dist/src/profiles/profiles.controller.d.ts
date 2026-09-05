@@ -1,22 +1,38 @@
 import { ProfilesService } from './profiles.service';
+interface AuthenticatedRequest {
+    user: {
+        userId: string;
+        [key: string]: unknown;
+    };
+}
 export declare class ProfilesController {
     private readonly profilesService;
     constructor(profilesService: ProfilesService);
-    getFounder(req: any): Promise<{
+    getFounder(req: AuthenticatedRequest): Promise<{
         id: string;
         company_name: string;
         legal_entity_identifier: string;
         pitch_deck_url: string;
         funding_goal: import("@prisma/client-runtime-utils").Decimal;
+        startup_description: string | null;
+        industry: string | null;
+        stage: string | null;
+        website_url: string | null;
+        logo_url: string | null;
     }>;
-    updateFounder(req: any, body: any): Promise<{
+    updateFounder(req: AuthenticatedRequest, body: Record<string, unknown>): Promise<{
         id: string;
         company_name: string;
         legal_entity_identifier: string;
         pitch_deck_url: string;
         funding_goal: import("@prisma/client-runtime-utils").Decimal;
+        startup_description: string | null;
+        industry: string | null;
+        stage: string | null;
+        website_url: string | null;
+        logo_url: string | null;
     }>;
-    getCreator(req: any): Promise<{
+    getCreator(req: AuthenticatedRequest): Promise<{
         userId: string;
         name: string;
         handle: string;
@@ -28,3 +44,4 @@ export declare class ProfilesController {
         pastSponsors: string[];
     }>;
 }
+export {};
