@@ -1,0 +1,354 @@
+openapi: 3.0.3
+info:
+  title: Thrivo Backend API
+  version: 1.0.0
+  description: Strict API contract for Thrivo's Polymorphic Onboarding, Discovery Feed, and core Escrow matching loop. Includes military-grade security specifications.
+servers:
+  - url: https://api.thrivo.com/v1
+    description: Production server
+  - url: http://localhost:8080/v1
+    description: Local development server
+paths:
+  /auth/onboard:
+    post:
+      summary: Polymorphic Onboarding
+      description: Register a new user with a specific role (STARTUP, FREELANCER, INVESTOR, AGENCY) and their respective profile details.
+      operationId: onboardUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnboardingRequest'
+      responses:
+        '201':
+          description: User successfully onboarded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          description: Validation error
+  /auth/refresh:
+    post:
+      summary: Refresh Access Token
+      description: Obtain a new access token using a refresh token, validating against the Dual JWT configuration.
+      operationId: refreshToken
+      security:
+        - RefreshAuth: []
+      responses:
+        '200':
+          description: Successfully refreshed token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          description: Invalid or expired refresh token
+  /feed:
+    get:
+      summary: Fetch Discovery Feed
+      description: Retrieve a personalized discovery feed of projects, talent, or investment opportunities based on user role and preferences.
+      operationId: getDiscoveryFeed
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Discovery feed items
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedResponse'
+  /escrow/initiate:
+    post:
+      summary: Initiate Escrow
+      description: Start the core escrow matching loop for a project or milestone.
+      operationId: initiateEscrow
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EscrowInitiateRequest'
+      responses:
+        '201':
+          description: Escrow initiated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Escrow'
+  /escrow/{escrowId}/fund:
+    post:
+      summary: Fund Escrow
+      description: Fund an existing escrow safely. Employs mathematically verified webhook signature validation for payment callbacks internally.
+      operationId: fundEscrow
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: escrowId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EscrowFundRequest'
+      responses:
+        '200':
+          description: Escrow successfully funded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Escrow'
+  /escrow/{escrowId}/release:
+    post:
+      summary: Release Escrow Funds
+      description: Release funds from escrow to the payee upon milestone completion.
+      operationId: releaseEscrow
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: escrowId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Funds released
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Escrow'
+  /escrow/{escrowId}/refund:
+    post:
+      summary: Refund Escrow
+      description: Refund the escrow amount back to the payer if the agreement is cancelled.
+      operationId: refundEscrow
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: escrowId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Funds refunded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Escrow'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Standard short-lived Access Token (AES-256 encrypted payload for sensitive claims) for API requests.
+    RefreshAuth:
+      type: apiKey
+      in: header
+      name: X-Refresh-Token
+      description: Long-lived Refresh Token used strictly to obtain a new Access Token. Stored securely HttpOnly.
+
+  schemas:
+    OnboardingRequest:
+      type: object
+      required:
+        - email
+        - password
+        - role
+        - profileData
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+        role:
+          type: string
+          enum: [STARTUP, FREELANCER, INVESTOR, AGENCY]
+        profileData:
+          description: Polymorphic profile data based on role.
+          oneOf:
+            - $ref: '#/components/schemas/StartupProfile'
+            - $ref: '#/components/schemas/FreelancerProfile'
+            - $ref: '#/components/schemas/InvestorProfile'
+            - $ref: '#/components/schemas/AgencyProfile'
+
+    StartupProfile:
+      type: object
+      required:
+        - companyName
+        - industry
+      properties:
+        companyName:
+          type: string
+        industry:
+          type: string
+        fundingStage:
+          type: string
+    
+    FreelancerProfile:
+      type: object
+      required:
+        - firstName
+        - lastName
+        - skills
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        skills:
+          type: array
+          items:
+            type: string
+        hourlyRate:
+          type: number
+          
+    InvestorProfile:
+      type: object
+      required:
+        - organization
+        - thesis
+      properties:
+        organization:
+          type: string
+        thesis:
+          type: string
+        ticketSizeMin:
+          type: number
+        ticketSizeMax:
+          type: number
+          
+    AgencyProfile:
+      type: object
+      required:
+        - agencyName
+        - services
+      properties:
+        agencyName:
+          type: string
+        services:
+          type: array
+          items:
+            type: string
+        teamSize:
+          type: integer
+
+    AuthResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: Short-lived JWT (e.g., 15 minutes)
+        refreshToken:
+          type: string
+          description: Long-lived JWT (e.g., 7 days)
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+            role:
+              type: string
+            email:
+              type: string
+
+    FeedItem:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [PROJECT_OPPORTUNITY, TALENT_PROFILE, INVESTMENT_PITCH]
+        title:
+          type: string
+        description:
+          type: string
+        metadata:
+          type: object
+
+    FeedResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedItem'
+        nextPage:
+          type: integer
+          nullable: true
+
+    EscrowInitiateRequest:
+      type: object
+      required:
+        - payeeId
+        - amount
+        - currency
+        - milestoneDescription
+      properties:
+        payeeId:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+          default: USD
+        milestoneDescription:
+          type: string
+
+    EscrowFundRequest:
+      type: object
+      required:
+        - paymentMethodId
+      properties:
+        paymentMethodId:
+          type: string
+
+    Escrow:
+      type: object
+      properties:
+        id:
+          type: string
+        payerId:
+          type: string
+        payeeId:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        status:
+          type: string
+          enum: [INITIATED, FUNDED, RELEASED, REFUNDED, DISPUTED]
+        milestoneDescription:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
