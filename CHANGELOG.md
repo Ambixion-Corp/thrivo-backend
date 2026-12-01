@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.9](https://github.com/Ambixion-Corp/thrivo-backend/compare/thrivo-backend-v0.0.8...thrivo-backend-v0.0.9) (2026-12-01)
+
+
+### Build System
+
+* **deps:** bump github/codeql-action from 4.39.3 to 4.39.5 ([#68](https://github.com/Ambixion-Corp/thrivo-backend/issues/68)) ([1f60794](https://github.com/Ambixion-Corp/thrivo-backend/commit/1f607949d196be50a72de93974cfa50607256cd6))
+
 ## [0.0.8](https://github.com/Ambixion-Corp/thrivo-backend/compare/thrivo-backend-v0.0.7...thrivo-backend-v0.0.8) (2026-11-22)
 
 
