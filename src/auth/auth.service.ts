@@ -17,7 +17,7 @@ export class AuthService {
       // In a real setup, we verify with JWT library. For this skeleton, we stub payload.
       return {
         userId: 'some-user-uuid',
-        email: 'user@thrivo.com',
+        email: 'user@unify.io',
         roleFlags: '1000', // Founder flag active
       };
     } catch (e) {

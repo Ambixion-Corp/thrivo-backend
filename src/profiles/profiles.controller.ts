@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, UseGuards, Req } from '@nestjs/common';
 import { ProfilesService } from './profiles.service';
 import { AuthGuard } from '../auth/auth.guard';
+import { UpdateFounderProfileDto } from './dto/update-founder-profile.dto';
 
 interface AuthenticatedRequest {
   user: {
@@ -22,7 +23,7 @@ export class ProfilesController {
   @Post('founder')
   async updateFounder(
     @Req() req: AuthenticatedRequest,
-    @Body() body: Record<string, unknown>,
+    @Body() body: UpdateFounderProfileDto,
   ) {
     return this.profilesService.updateFounderProfile(req.user.userId, body);
   }
